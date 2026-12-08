@@ -17,6 +17,7 @@ export function useAssistant({ chat, data }: { chat: Chat<UIMessage>; data: Load
   const router = useRouter();
   const input = session.useStore((s) => s.draft);
   const setInput = (draft: string) => session.set({ draft });
+  const photos = session.useStore((s) => s.photos);
   const quota = session.useStore((s) => s.quota);
   const notice = session.useStore((s) => s.notice);
   const intent = assistantStore.useStore((s) => s.intent);
@@ -53,7 +54,10 @@ export function useAssistant({ chat, data }: { chat: Chat<UIMessage>; data: Load
 
   const hasMessages = messages.length > 0;
   const voice = useVoice({
-    onText: (txt) => send(txt, undefined, true),
+    onText: (txt) => {
+      const combined = [session.get().draft.trim(), txt.trim()].filter(Boolean).join(" ");
+      send(combined, undefined, true);
+    },
     onError: (e) => {
       if (e.code === "ASSISTANT_QUOTA" && e.scope && e.resetAt)
         return session.set({ quota: { scope: e.scope, resetAt: e.resetAt } });
@@ -86,28 +90,34 @@ export function useAssistant({ chat, data }: { chat: Chat<UIMessage>; data: Load
     sendLock.current = false;
   }, [status]);
   function send(text: string, files?: FileUIPart[], spoken = false) {
-    if (!text.trim() && !files?.length) return;
+    const attached = files ?? session.get().photos;
+    const trimmed = text.trim();
+    if (!trimmed && !attached.length) return;
     if (busy || sendLock.current) return;
     sendLock.current = true;
     viaVoice.current = spoken;
     stopSpeaking();
-    session.set({ notice: null });
-    void sendMessage({ text: text.trim(), files });
-    setInput("");
+    session.set({ notice: null, draft: "", photos: [] });
+    void sendMessage({ text: trimmed || PHOTO_PROMPT[chatLang], files: attached.length ? attached : undefined });
   }
 
   const [camera, setCamera] = useState(false);
-  async function sendPhotos(photos: ScanPhoto[]) {
+  async function addPhotos(picked: ScanPhoto[]) {
+    const existing = session.get().photos;
     const files = await Promise.all(
-      photos.map(async (p, i) => ({
+      picked.map(async (p, i) => ({
         type: "file" as const,
         mediaType: "image/jpeg",
         url: await photoToDataUrl(p),
-        filename: `struk-${i + 1}.jpg`,
+        filename: `photo-${existing.length + i + 1}.jpg`,
       })),
     );
-    releasePhotos(photos);
-    send(RECEIPT_PROMPT[chatLang], files);
+    releasePhotos(picked);
+    session.set({ photos: [...existing, ...files].slice(0, MAX_STAGED_PHOTOS) });
+    requestAnimationFrame(() => textarea.current?.focus());
+  }
+  function removePhoto(index: number) {
+    session.set({ photos: session.get().photos.filter((_, i) => i !== index) });
   }
 
   const lastFindQuery = (): string | null => {
@@ -126,6 +136,7 @@ export function useAssistant({ chat, data }: { chat: Chat<UIMessage>; data: Load
     router,
     input,
     setInput,
+    photos,
     quota,
     notice,
     format,
@@ -149,15 +160,14 @@ export function useAssistant({ chat, data }: { chat: Chat<UIMessage>; data: Load
     send,
     camera,
     setCamera,
-    sendPhotos,
+    addPhotos,
+    removePhoto,
     lastFindQuery,
     data,
   };
 }
-const RECEIPT_PROMPT: Record<ChatLang, string> = {
-  id: "Ini foto struk. Tolong buat split bill-nya.",
-  en: "Here's a receipt. Please split this bill.",
-};
+const MAX_STAGED_PHOTOS = 6;
+const PHOTO_PROMPT: Record<ChatLang, string> = { id: "Tolong baca foto ini.", en: "Please read this photo." };
 function lastUserLang(messages: UIMessage[]): ChatLang | null {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;

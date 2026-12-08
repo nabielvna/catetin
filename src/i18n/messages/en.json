@@ -1203,6 +1203,8 @@
     "voiceStop": "Stop",
     "listening": "Listening…",
     "photo": "Receipt photo",
+    "photoPlaceholder": "Add a note or send as is…",
+    "removePhoto": "Remove photo",
     "disabled": "The assistant isn't enabled yet. Set GEMINI_API_KEY on the server.",
     "quotaUser": "You've used up today's assistant messages. Try again at {time}. You can still use the regular forms.",
     "quotaApp": "The assistant is taking a break — it's been busy today. Try again at {time}. You can still use the regular forms.",

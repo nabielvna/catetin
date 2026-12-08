@@ -1214,6 +1214,8 @@
     "voiceStop": "Selesai bicara",
     "listening": "Mendengarkan…",
     "photo": "Foto struk",
+    "photoPlaceholder": "Tambah keterangan atau langsung kirim…",
+    "removePhoto": "Hapus foto",
     "disabled": "Asisten belum aktif. Isi GEMINI_API_KEY di server.",
     "quotaUser": "Jatah asistenmu hari ini sudah habis. Coba lagi jam {time}. Kamu tetap bisa catat lewat form biasa.",
     "quotaApp": "Asisten istirahat dulu karena lagi ramai. Coba lagi jam {time}. Kamu tetap bisa catat lewat form biasa.",

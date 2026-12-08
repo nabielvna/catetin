@@ -3,6 +3,7 @@
 import { Chat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
+  type FileUIPart,
   getToolName,
   isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
@@ -26,7 +27,8 @@ export const session = createStore<{
   quota: Quota | null;
   notice: Notice;
   draft: string;
-}>({ data: null, chat: null, quota: null, notice: null, draft: "" });
+  photos: FileUIPart[];
+}>({ data: null, chat: null, quota: null, notice: null, draft: "", photos: [] });
 
 export const handlers = { navigate: (_path: string) => {} };
 
@@ -112,7 +114,7 @@ function start(data: Loaded) {
 export async function endSession() {
   const { data } = session.get();
   assistantStore.set({ open: false, active: false });
-  session.set({ data: null, chat: null, quota: null, notice: null, draft: "" });
+  session.set({ data: null, chat: null, quota: null, notice: null, draft: "", photos: [] });
 
   if (data) await fetch(`/api/assistant?id=${data.id}`, { method: "DELETE", keepalive: true }).catch(() => {});
 }
