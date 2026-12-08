@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { currentScreen } from "@/components/assistant/session";
 import { assistantStore } from "@/components/assistant/store";
 import { startTour, tourStore } from "@/components/tour/store";
-import { Button } from "@/components/ui/button";
 import { isTourId, type Tour, type TourParams, TOURS } from "@/lib/tours";
 import type { Directory } from "@/services/assistant/types";
 
@@ -46,21 +45,24 @@ export function TourCard({ id, input, dir }: { id: string; input: TourInput; dir
   }
 
   return (
-    <div className="order-1">
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-soft px-3.5 py-2.5">
-        <span className="truncate text-sm font-semibold">{title}</span>
-        {status === "done" ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-pos">
-            <Check className="size-4" strokeWidth={2.4} />
-            {t("card.done")}
+    <div className="order-1 flex justify-end">
+      {status === "done" ? (
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-pos">
+          <Check className="size-3.5" strokeWidth={2.4} />
+          {t("card.done")}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={guide}
+          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-soft px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-foreground/5"
+        >
+          <span className="truncate">
+            {tn("action")} · {title}
           </span>
-        ) : (
-          <Button size="sm" variant="outline" className="shrink-0" onClick={guide}>
-            <Compass className="size-4" />
-            {tn("action")}
-          </Button>
-        )}
-      </div>
+          <Compass className="size-3.5 shrink-0" />
+        </button>
+      )}
     </div>
   );
 }

@@ -76,207 +76,220 @@ export function MessageList({ controller }: { controller: AssistantController })
           </p>
         </div>
       ) : null}
-      {messages.map((m) => (
-        <div key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-stretch")}>
-          {m.role === "assistant" && voiceOk && textOf(m) && !(busy && m.id === messages.at(-1)?.id) ? (
-            <button
-              type="button"
-              className="order-last flex size-8 items-center justify-center self-start rounded-full text-muted-foreground hover:bg-soft hover:text-foreground"
-              aria-label={speaking === m.id ? t("stopSpeaking") : t("speak")}
-              onClick={() =>
-                speaking === m.id ? stopSpeaking() : speak(m.id, textOf(m), detectLang(textOf(m)) ?? chatLang)
-              }
-            >
-              {speaking === m.id ? <Square className="size-3.5" fill="currentColor" /> : <Volume2 className="size-4" />}
-            </button>
-          ) : null}
-          {m.parts.map((part, i) => {
-            if (part.type === "text") {
-              if (!part.text) return null;
-              return (
-                <p
-                  key={i}
-                  className={cn(
-                    "text-[15px] leading-relaxed whitespace-pre-wrap",
-                    m.role === "user" ? "max-w-[85%] rounded-[20px] bg-soft px-4 py-2.5" : "self-start",
-                  )}
-                >
-                  {part.text}
-                </p>
-              );
-            }
-            if (part.type === "file") {
-              return part.mediaType.startsWith("image/") ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={part.url} alt="" className="max-h-40 rounded-2xl" />
-              ) : null;
-            }
-            if (!part.type.startsWith("tool-")) return null;
-            const tool = part.type.slice(5);
-            const p = part as unknown as { toolCallId: string; state: string; input?: unknown; output?: unknown };
-            const submit = (output: unknown) =>
-              void addToolOutput({ tool: tool as never, toolCallId: p.toolCallId, output: output as never });
-
-            const live = m.id === messages.at(-1)?.id;
-            const review = (href: string) => openReview(p.toolCallId, href, router.push);
-            if (p.state === "input-streaming") return <Step key={i} label="…" busy />;
-
-            if (p.state === "output-error" || (p.input === undefined && tool.startsWith("draft")))
-              return <Step key={i} label={t("steps.failed")} failed />;
-            switch (tool) {
-              case "findPerson": {
-                const q = (p.input as { name?: string })?.name ?? "";
-                const out = p.output as { matches?: Array<{ name: string }> } | undefined;
+      {messages.map((m) => {
+        const firstTourIdx = m.parts.findIndex((pt) => pt.type === "tool-showTour");
+        const firstNavIdx = m.parts.findIndex((pt) => pt.type === "tool-navigate");
+        const guideIdx = firstTourIdx !== -1 ? firstTourIdx : firstNavIdx;
+        return (
+          <div key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-stretch")}>
+            {m.role === "assistant" && voiceOk && textOf(m) && !(busy && m.id === messages.at(-1)?.id) ? (
+              <button
+                type="button"
+                className="order-last flex size-8 items-center justify-center self-start rounded-full text-muted-foreground hover:bg-soft hover:text-foreground"
+                aria-label={speaking === m.id ? t("stopSpeaking") : t("speak")}
+                onClick={() =>
+                  speaking === m.id ? stopSpeaking() : speak(m.id, textOf(m), detectLang(textOf(m)) ?? chatLang)
+                }
+              >
+                {speaking === m.id ? (
+                  <Square className="size-3.5" fill="currentColor" />
+                ) : (
+                  <Volume2 className="size-4" />
+                )}
+              </button>
+            ) : null}
+            {m.parts.map((part, i) => {
+              if (part.type === "text") {
+                if (!part.text) return null;
                 return (
-                  <Step
+                  <p
                     key={i}
-                    busy={p.state !== "output-available"}
-                    label={
-                      p.state !== "output-available"
-                        ? t("steps.findPerson", { q })
-                        : out?.matches?.length
-                          ? t("steps.findPersonDone", {
-                              names: out.matches
-                                .slice(0, 3)
-                                .map((x) => x.name)
-                                .join(", "),
-                            })
-                          : t("steps.findPersonNone", { q })
-                    }
-                  />
+                    className={cn(
+                      "text-[15px] leading-relaxed whitespace-pre-wrap",
+                      m.role === "user" ? "max-w-[85%] rounded-[20px] bg-soft px-4 py-2.5" : "self-start",
+                    )}
+                  >
+                    {part.text}
+                  </p>
                 );
               }
-              case "getBalances":
-              case "listDebts":
-              case "getStats":
-              case "listGroups":
-              case "getDetail":
-              case "getInbox":
-              case "search":
-                return (
-                  <Step
-                    key={i}
-                    busy={p.state !== "output-available"}
-                    label={t(`steps.${tool}` as "steps.search", { q: (p.input as { query?: string })?.query ?? "" })}
-                  />
-                );
-              case "rescanPhoto":
-                return (
-                  <Step
-                    key={i}
-                    busy={p.state !== "output-available"}
-                    label={t("steps.rescanPhoto", { n: (p.input as { photo?: number })?.photo ?? "" })}
-                  />
-                );
-              case "draftDebt":
-                return (
-                  <DebtDraftCard
-                    key={i}
-                    input={p.input as DebtInput}
-                    output={p.output as never}
-                    dir={data}
-                    photo={chatPhoto}
-                    live={live}
-                    onCancel={() => submit({ status: "cancelled" })}
-                    onReview={review}
-                  />
-                );
-              case "draftPayment":
-                return (
-                  <PaymentDraftCard
-                    key={i}
-                    input={p.input as PaymentInput}
-                    output={p.output as never}
-                    dir={data}
-                    photo={chatPhoto}
-                    live={live}
-                    onCancel={() => submit({ status: "cancelled" })}
-                    onReview={review}
-                  />
-                );
-              case "draftBill":
-                return (
-                  <BillDraftCard
-                    key={i}
-                    input={p.input as BillInput}
-                    output={p.output as never}
-                    dir={data}
-                    photo={chatPhoto}
-                    live={live}
-                    onCancel={() => submit({ status: "cancelled" })}
-                    onReview={review}
-                  />
-                );
-              case "askChoice": {
-                const inp = p.input as { question: string; options: Array<{ label: string; value: string }> };
-                const out = p.output as { value: string; label: string } | undefined;
-                return (
-                  <div key={i} className="flex flex-col gap-2">
-                    <p className="self-start text-[15px] leading-relaxed">{inp.question}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {inp.options.map((o) => (
-                        <button
-                          key={o.value}
-                          type="button"
-                          disabled={Boolean(out) || !live}
-                          onClick={() => {
-                            submit({ value: o.value, label: o.label });
-                            const q = lastFindQuery();
-                            if (q && /^[0-9a-f-]{36}$/.test(o.value)) void learnAlias({ partyId: o.value, alias: q });
-                          }}
-                          className={cn(
-                            "rounded-full border px-3.5 py-2 text-sm font-semibold",
-                            out?.value === o.value
-                              ? "border-foreground bg-foreground text-background"
-                              : "border-border hover:bg-soft disabled:opacity-50",
-                          )}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              }
-              case "manageDebt":
-              case "managePayment":
-              case "respondRequest":
-              case "managePerson":
-              case "manageGroup":
-              case "updateSettings":
-                return (
-                  <OpCard
-                    key={i}
-                    part={part as unknown as OpPart}
-                    live={live}
-                    onRespond={(id, approved) => void addToolApprovalResponse({ id, approved })}
-                    onReview={review}
-                  />
-                );
-              case "offerDownload": {
-                const inp = p.input as DownloadInput;
-                const name = inp.partyId ? data.people.find((x) => x.id === inp.partyId)?.name : undefined;
-                return <DownloadCard key={i} input={inp} name={name} />;
-              }
-              case "navigate":
-                return p.input ? (
-                  <NavigateCard
-                    key={i}
-                    id={p.toolCallId}
-                    input={p.input as NavigateInput}
-                    dir={data}
-                    live={live}
-                    busy={busy}
-                  />
+              if (part.type === "file") {
+                return part.mediaType.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={part.url} alt="" className="max-h-40 rounded-2xl" />
                 ) : null;
-              case "showTour":
-                return p.input ? <TourCard key={i} id={p.toolCallId} input={p.input as TourInput} dir={data} /> : null;
-              default:
-                return null;
-            }
-          })}
-        </div>
-      ))}
+              }
+              if (!part.type.startsWith("tool-")) return null;
+              const tool = part.type.slice(5);
+              const p = part as unknown as { toolCallId: string; state: string; input?: unknown; output?: unknown };
+              const submit = (output: unknown) =>
+                void addToolOutput({ tool: tool as never, toolCallId: p.toolCallId, output: output as never });
+
+              const live = m.id === messages.at(-1)?.id;
+              const review = (href: string) => openReview(p.toolCallId, href, router.push);
+              if (p.state === "input-streaming") return <Step key={i} label="…" busy />;
+
+              if (p.state === "output-error" || (p.input === undefined && tool.startsWith("draft")))
+                return <Step key={i} label={t("steps.failed")} failed />;
+              switch (tool) {
+                case "findPerson": {
+                  const q = (p.input as { name?: string })?.name ?? "";
+                  const out = p.output as { matches?: Array<{ name: string }> } | undefined;
+                  return (
+                    <Step
+                      key={i}
+                      busy={p.state !== "output-available"}
+                      label={
+                        p.state !== "output-available"
+                          ? t("steps.findPerson", { q })
+                          : out?.matches?.length
+                            ? t("steps.findPersonDone", {
+                                names: out.matches
+                                  .slice(0, 3)
+                                  .map((x) => x.name)
+                                  .join(", "),
+                              })
+                            : t("steps.findPersonNone", { q })
+                      }
+                    />
+                  );
+                }
+                case "getBalances":
+                case "listDebts":
+                case "getStats":
+                case "listGroups":
+                case "getDetail":
+                case "getInbox":
+                case "search":
+                  return (
+                    <Step
+                      key={i}
+                      busy={p.state !== "output-available"}
+                      label={t(`steps.${tool}` as "steps.search", { q: (p.input as { query?: string })?.query ?? "" })}
+                    />
+                  );
+                case "rescanPhoto":
+                  return (
+                    <Step
+                      key={i}
+                      busy={p.state !== "output-available"}
+                      label={t("steps.rescanPhoto", { n: (p.input as { photo?: number })?.photo ?? "" })}
+                    />
+                  );
+                case "draftDebt":
+                  return (
+                    <DebtDraftCard
+                      key={i}
+                      input={p.input as DebtInput}
+                      output={p.output as never}
+                      dir={data}
+                      photo={chatPhoto}
+                      live={live}
+                      onCancel={() => submit({ status: "cancelled" })}
+                      onReview={review}
+                    />
+                  );
+                case "draftPayment":
+                  return (
+                    <PaymentDraftCard
+                      key={i}
+                      input={p.input as PaymentInput}
+                      output={p.output as never}
+                      dir={data}
+                      photo={chatPhoto}
+                      live={live}
+                      onCancel={() => submit({ status: "cancelled" })}
+                      onReview={review}
+                    />
+                  );
+                case "draftBill":
+                  return (
+                    <BillDraftCard
+                      key={i}
+                      input={p.input as BillInput}
+                      output={p.output as never}
+                      dir={data}
+                      photo={chatPhoto}
+                      live={live}
+                      onCancel={() => submit({ status: "cancelled" })}
+                      onReview={review}
+                    />
+                  );
+                case "askChoice": {
+                  const inp = p.input as { question: string; options: Array<{ label: string; value: string }> };
+                  const out = p.output as { value: string; label: string } | undefined;
+                  return (
+                    <div key={i} className="flex flex-col gap-2">
+                      <p className="self-start text-[15px] leading-relaxed">{inp.question}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {inp.options.map((o) => (
+                          <button
+                            key={o.value}
+                            type="button"
+                            disabled={Boolean(out) || !live}
+                            onClick={() => {
+                              submit({ value: o.value, label: o.label });
+                              const q = lastFindQuery();
+                              if (q && /^[0-9a-f-]{36}$/.test(o.value)) void learnAlias({ partyId: o.value, alias: q });
+                            }}
+                            className={cn(
+                              "rounded-full border px-3.5 py-2 text-sm font-semibold",
+                              out?.value === o.value
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-border hover:bg-soft disabled:opacity-50",
+                            )}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                case "manageDebt":
+                case "managePayment":
+                case "respondRequest":
+                case "managePerson":
+                case "manageGroup":
+                case "updateSettings":
+                  return (
+                    <OpCard
+                      key={i}
+                      part={part as unknown as OpPart}
+                      live={live}
+                      onRespond={(id, approved) => void addToolApprovalResponse({ id, approved })}
+                      onReview={review}
+                    />
+                  );
+                case "offerDownload": {
+                  const inp = p.input as DownloadInput;
+                  const name = inp.partyId ? data.people.find((x) => x.id === inp.partyId)?.name : undefined;
+                  return <DownloadCard key={i} input={inp} name={name} />;
+                }
+                case "navigate":
+                  if (i !== guideIdx) return null;
+                  return p.input ? (
+                    <NavigateCard
+                      key={i}
+                      id={p.toolCallId}
+                      input={p.input as NavigateInput}
+                      dir={data}
+                      live={live}
+                      busy={busy}
+                    />
+                  ) : null;
+                case "showTour":
+                  if (i !== guideIdx) return null;
+                  return p.input ? (
+                    <TourCard key={i} id={p.toolCallId} input={p.input as TourInput} dir={data} />
+                  ) : null;
+                default:
+                  return null;
+              }
+            })}
+          </div>
+        );
+      })}
       {status === "submitted" ? <Step label="…" busy /> : null}
       {locked && quota ? (
         <p className="text-sm text-neg">

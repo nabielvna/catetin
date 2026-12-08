@@ -372,29 +372,27 @@ export function NavigateCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, input.immediate, input.path, live, busy]);
 
+  if (redirecting) {
+    return (
+      <span className="order-1 flex items-center gap-2 self-start text-[13px] text-muted-foreground">
+        <Loader2 className="size-3.5 shrink-0 animate-spin" />
+        {t("redirecting", { label })}
+      </span>
+    );
+  }
+
   return (
-    <div className="order-1">
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-soft px-3.5 py-2.5">
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold">{label}</span>
-          {redirecting ? (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Loader2 className="size-3 animate-spin" />
-              {t("redirecting", { label })}
-            </span>
-          ) : null}
-        </div>
-        <Button size="sm" variant="outline" className="shrink-0" disabled={redirecting} onClick={go}>
-          {redirecting ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : canGuide ? (
-            <Compass className="size-4" />
-          ) : (
-            <ArrowUpRight className="size-4" />
-          )}
-          {t("action")}
-        </Button>
-      </div>
+    <div className="order-1 flex justify-end">
+      <button
+        type="button"
+        onClick={go}
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-soft px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-foreground/5"
+      >
+        <span className="truncate">
+          {t("action")} · {label}
+        </span>
+        {canGuide ? <Compass className="size-3.5 shrink-0" /> : <ArrowUpRight className="size-3.5 shrink-0" />}
+      </button>
     </div>
   );
 }
