@@ -35,7 +35,11 @@ export function PeopleList({
 
   const archivedLink =
     archivedCount > 0 ? (
-      <Link href="/people/archived" className="self-start py-5 text-[13px] font-semibold text-muted-foreground">
+      <Link
+        href="/people/archived"
+        data-tour="people.archived"
+        className="self-start py-5 text-[13px] font-semibold text-muted-foreground"
+      >
         {tp("archive.list")} ({archivedCount})
       </Link>
     ) : null;
@@ -93,6 +97,7 @@ export function PeopleList({
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
+          data-tour="people.search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("searchPlaceholder")}

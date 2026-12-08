@@ -51,6 +51,16 @@ export const TOURS = {
       { target: "debt.submit", path: "/debts/new", ...form },
     ],
   },
+  "debt.items": {
+    about: "record a 1-person debt with an itemized list",
+    assist: "review",
+    steps: [
+      { target: NEW },
+      { target: ["new.debt", "person.record"] },
+      { target: "debt.useItems", path: "/debts/new", gate: true },
+      { target: "debt.submit", path: "/debts/new", ...form },
+    ],
+  },
   "debt.installments": {
     about: "record a debt paid in installments",
     assist: "review",
@@ -579,6 +589,31 @@ export const TOURS = {
     start: PERSON,
     assist: "ask",
     steps: [{ target: "person.stats", path: PERSON }],
+  },
+  "people.list": {
+    about: "see your contacts / people list and balances",
+    assist: "ask",
+    steps: [{ target: "nav.people" }, { target: "people.search", path: "/people" }],
+  },
+  "people.archived": {
+    about: "see archived contacts",
+    assist: "ask",
+    steps: [{ target: "nav.people" }, { target: "people.archived", path: "/people" }],
+  },
+  "groups.list": {
+    about: "see your groups list",
+    assist: "ask",
+    steps: [{ target: "nav.people" }, { target: "people.tab.groups", path: "/people" }],
+  },
+  "inbox.view": {
+    about: "see your inbox (pending approvals & notifications)",
+    assist: "ask",
+    steps: [{ target: "nav.inbox" }, { target: "inbox.tab.action", path: "/inbox" }],
+  },
+  "account.blocked": {
+    about: "see the list of blocked people",
+    assist: "ask",
+    steps: [{ target: ACCOUNT }, { target: "account.blocked", path: "/account" }],
   },
 } as const satisfies Record<string, Tour>;
 

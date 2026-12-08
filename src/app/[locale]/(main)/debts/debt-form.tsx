@@ -401,7 +401,7 @@ export function DebtForm(props: {
         />
       )}
       {plan !== "repeat" ? (
-        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+        <label data-tour="debt.useItems" className="flex items-center justify-between gap-3 text-sm font-medium">
           {t("useItems")}
           <Switch
             checked={itemsOn}

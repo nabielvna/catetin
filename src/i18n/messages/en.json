@@ -1251,7 +1251,13 @@
     },
     "choice": "Pick one",
     "navigating": "Opening {path}",
-    "navigate": { "title": "Open page", "open": "Open page", "guide": "Guide me" },
+    "navigate": {
+      "title": "Open page",
+      "open": "Open page",
+      "guide": "Guide me",
+      "action": "Take me there",
+      "redirecting": "Taking you to {label}…"
+    },
     "autoSpeak": "Read answers aloud when asking by voice",
     "speak": "Read aloud",
     "stopSpeaking": "Stop reading",
@@ -1559,7 +1565,7 @@
         "paymentId": "Open the payment first, then tap Guide me again."
       }
     },
-    "bubble": { "progress": "{title} · {n} of {total}", "stop": "Stop the guide" },
+    "bubble": { "progress": "{title} · {n}/{total}", "stop": "Stop the guide" },
     "done": {
       "title": "All done!",
       "body": "Finished: {title}.",
@@ -1577,6 +1583,15 @@
           "s3": "Fill in who, the amount, and a title, then tap Save",
           "ask": "Budi borrowed 50k for gas",
           "prefix": "record an IOU: "
+        },
+        "items": {
+          "title": "record an itemized IOU",
+          "s1": "Tap the + button at the bottom center",
+          "s2": "Choose IOU (or Record IOU on their page)",
+          "s3": "Turn on Use an item list",
+          "s4": "Fill in the items, who, and title, then tap Save",
+          "ask": "Budi owes me: coffee 25k and toast 20k",
+          "prefix": "record an itemized IOU: "
         },
         "installments": {
           "title": "record an IOU paid in installments",
@@ -1903,6 +1918,13 @@
         }
       },
       "inbox": {
+        "view": {
+          "title": "see your inbox",
+          "s1": "Tap Inbox in the bottom bar",
+          "s2": "Check items waiting for your action or notifications",
+          "ask": "anything waiting for my approval?",
+          "prefix": "check inbox "
+        },
         "respond": {
           "title": "approve or reject a request",
           "s1": "Tap Inbox at the bottom",
@@ -2011,6 +2033,13 @@
         }
       },
       "account": {
+        "blocked": {
+          "title": "see blocked people",
+          "s1": "Tap Account at the bottom right",
+          "s2": "Tap Blocked people",
+          "ask": "who have I blocked?",
+          "prefix": "blocked people "
+        },
         "signIn": {
           "title": "manage sign-in methods",
           "s1": "Tap Account at the bottom right",
@@ -2064,6 +2093,31 @@
           "s2": "Tap Statistics below the balance",
           "ask": "who pays back late most often?",
           "prefix": "statistics "
+        }
+      },
+      "people": {
+        "list": {
+          "title": "see your contacts",
+          "s1": "Tap People in the bottom bar",
+          "s2": "Browse or search your contacts and their balances",
+          "ask": "who is in my contacts?",
+          "prefix": "contacts "
+        },
+        "archived": {
+          "title": "see archived contacts",
+          "s1": "Tap People in the bottom bar",
+          "s2": "Tap Archived contacts at the bottom",
+          "ask": "show archived contacts",
+          "prefix": "archived contacts "
+        }
+      },
+      "groups": {
+        "list": {
+          "title": "see your groups",
+          "s1": "Tap People in the bottom bar",
+          "s2": "Tap the Groups tab at the top",
+          "ask": "what groups am I in?",
+          "prefix": "groups "
         }
       }
     }

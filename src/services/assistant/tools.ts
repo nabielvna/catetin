@@ -330,19 +330,27 @@ export const clientTools = {
   }),
   navigate: tool({
     description:
-      "Show a clickable card under your answer to open a page in the app (does NOT auto-redirect or close chat). Optionally attach a matching tour id so the user can also choose a step-by-step walkthrough.",
+      "Show a single 'Arahkan saya' / 'Take me there' button under your answer, or smoothly redirect when immediate=true (explicit open/go-to commands). Leave tour empty for simple page redirects; ONLY set tour when its purpose matches the user's exact request 100%.",
     inputSchema: z.object({
       path: z.string().startsWith("/").max(200),
       label: z
         .string()
         .max(80)
         .optional()
-        .describe("short title for the card in the user's language, e.g. 'Daftar utang' or 'People'"),
+        .describe("short title for the card in the user's language, e.g. 'Daftar kontak' or 'People'"),
       reason: z.string().max(120).optional(),
+      immediate: z
+        .boolean()
+        .optional()
+        .describe(
+          "true ONLY when the user explicitly commands to go to/open a page ('bawa aku ke...', 'buka halaman...'); replies briefly first then redirects smoothly. Omit/false when answering a question.",
+        ),
       tour: z
         .enum(TOUR_IDS)
         .optional()
-        .describe("optional matching product tour id so the user can also pick a guided walkthrough"),
+        .describe(
+          "ONLY set if a step-by-step product tour is needed AND its description matches the user's exact request 100%. Leave empty for simple page navigation.",
+        ),
       partyId: z.uuid().optional().describe("for tour if it needs partyId"),
       groupId: z.uuid().optional().describe("for tour if it needs groupId"),
       debtId: z.uuid().optional().describe("for tour if it needs debtId"),
@@ -364,7 +372,7 @@ export const clientTools = {
     toModelOutput: () => ({
       type: "text" as const,
       value:
-        "Guide card shown: it already introduces the options, lists the manual steps, offers that you can do it for them, and has a 'Guide me' button. Do not repeat or summarize any of it and do not add a closing sentence: end your turn with no further text.",
+        "Guide button ('Arahkan saya' / 'Take me there') will appear under your reply. Now briefly explain the manual steps in plain text (and mention you can do it for them if applicable) in the user's language.",
     }),
   }),
   offerDownload: tool({

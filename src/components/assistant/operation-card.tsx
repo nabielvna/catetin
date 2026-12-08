@@ -297,9 +297,29 @@ function Result({
   );
 }
 
-export type NavigateInput = { path: string; label?: string; reason?: string; tour?: string } & TourParams;
+export type NavigateInput = {
+  path: string;
+  label?: string;
+  reason?: string;
+  immediate?: boolean;
+  tour?: string;
+} & TourParams;
 
-export function NavigateCard({ input, dir }: { input: NavigateInput; dir: Directory }) {
+const autoNavigated = new Set<string>();
+
+export function NavigateCard({
+  id,
+  input,
+  dir,
+  live,
+  busy,
+}: {
+  id: string;
+  input: NavigateInput;
+  dir: Directory;
+  live: boolean;
+  busy: boolean;
+}) {
   const t = useTranslations("assistant.navigate");
   const router = useRouter();
   const tourId = input.tour && isTourId(input.tour) ? input.tour : null;
@@ -314,42 +334,67 @@ export function NavigateCard({ input, dir }: { input: NavigateInput; dir: Direct
   const canGuide = Boolean(tourId && def && (!def.needs || params[def.needs]));
   const person = dir.people.find((p) => p.id === params.partyId)?.name;
   const group = dir.groups.find((g) => g.id === params.groupId)?.name;
+  const label = input.label ?? input.reason ?? input.path;
+  const [redirecting, setRedirecting] = useState(Boolean(input.immediate && live && !autoNavigated.has(id)));
 
-  function open() {
+  function go() {
+    if (canGuide && tourId) {
+      startTour({
+        id: tourId,
+        params,
+        vars: { ...(person ? { name: person.split(" ")[0] ?? person } : {}), ...(group ? { group } : {}) },
+      });
+      assistantStore.set({ open: false });
+      return;
+    }
     assistantStore.set({ open: false });
     router.push(input.path);
   }
 
-  function guide() {
-    if (!tourId) return;
-    startTour({
-      id: tourId,
-      params,
-      vars: { ...(person ? { name: person.split(" ")[0] ?? person } : {}), ...(group ? { group } : {}) },
-    });
-    assistantStore.set({ open: false });
-  }
+  useEffect(() => {
+    if (!input.immediate || !live || autoNavigated.has(id) || busy) return;
+    const timer = setTimeout(() => {
+      autoNavigated.add(id);
+      setRedirecting(false);
+      if (canGuide && tourId) {
+        startTour({
+          id: tourId,
+          params,
+          vars: { ...(person ? { name: person.split(" ")[0] ?? person } : {}), ...(group ? { group } : {}) },
+        });
+        assistantStore.set({ open: false });
+      } else {
+        assistantStore.set({ open: false });
+        router.push(input.path);
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, input.immediate, input.path, live, busy]);
 
   return (
     <div className="order-1">
-      <Shell title={t("title")} done>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[15px] font-semibold">{input.label ?? input.reason ?? input.path}</span>
-          {input.label && input.reason ? <span className="text-xs text-muted-foreground">{input.reason}</span> : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={open}>
-            <ArrowUpRight className="size-4" />
-            {t("open")}
-          </Button>
-          {canGuide ? (
-            <Button size="sm" variant="ghost" onClick={guide}>
-              <Compass className="size-4" />
-              {t("guide")}
-            </Button>
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-soft px-3.5 py-2.5">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-semibold">{label}</span>
+          {redirecting ? (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="size-3 animate-spin" />
+              {t("redirecting", { label })}
+            </span>
           ) : null}
         </div>
-      </Shell>
+        <Button size="sm" variant="outline" className="shrink-0" disabled={redirecting} onClick={go}>
+          {redirecting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : canGuide ? (
+            <Compass className="size-4" />
+          ) : (
+            <ArrowUpRight className="size-4" />
+          )}
+          {t("action")}
+        </Button>
+      </div>
     </div>
   );
 }

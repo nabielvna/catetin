@@ -259,7 +259,16 @@ export function MessageList({ controller }: { controller: AssistantController })
                 return <DownloadCard key={i} input={inp} name={name} />;
               }
               case "navigate":
-                return p.input ? <NavigateCard key={i} input={p.input as NavigateInput} dir={data} /> : null;
+                return p.input ? (
+                  <NavigateCard
+                    key={i}
+                    id={p.toolCallId}
+                    input={p.input as NavigateInput}
+                    dir={data}
+                    live={live}
+                    busy={busy}
+                  />
+                ) : null;
               case "showTour":
                 return p.input ? <TourCard key={i} id={p.toolCallId} input={p.input as TourInput} dir={data} /> : null;
               default:

@@ -63,8 +63,10 @@ function Runner({ tour }: { tour: ActiveTour }) {
   const pathname = usePathname();
   const router = useRouter();
   const [step, setStep] = useState(-1);
+  const [origin, setOrigin] = useState<number | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const stepRef = useRef(-1);
+  const originRef = useRef<number | null>(null);
   const pathRef = useRef(pathname);
 
   const passed = useRef(new Set<number>());
@@ -90,6 +92,10 @@ function Runner({ tour }: { tour: ActiveTour }) {
       const el = s >= 0 ? stepElement(def.steps[s]!) : null;
       if (s !== stepRef.current) {
         stepRef.current = s;
+        if (s >= 0 && (originRef.current === null || s < originRef.current)) {
+          originRef.current = s;
+          setOrigin(s);
+        }
         setStep(s);
 
         if (el && (def.steps[s]!.dim ?? true)) reveal(el);
@@ -142,17 +148,15 @@ function Runner({ tour }: { tour: ActiveTour }) {
   const st = step >= 0 ? def.steps[step] : undefined;
   if (!st || !box) return null;
   const dim = st.dim ?? true;
+  const startAt = origin ?? step;
+  const displayTotal = Math.max(1, def.steps.length - startAt);
+  const displayN = Math.max(1, step - startAt + 1);
+  const heading =
+    displayTotal > 1 ? text.t("bubble.progress", { title: text.title, n: displayN, total: displayTotal }) : text.title;
   return (
     <>
       <Spotlight box={box} dim={dim} />
-      <Bubble
-        box={box}
-        title={text.t("bubble.progress", { title: text.title, n: step + 1, total: def.steps.length })}
-        body={text.step(step)}
-        n={step}
-        total={def.steps.length}
-        stopLabel={text.t("bubble.stop")}
-      />
+      <Bubble box={box} title={heading} body={text.step(step)} stopLabel={text.t("bubble.stop")} />
     </>
   );
 }
@@ -210,7 +214,7 @@ function Spotlight({ box, dim }: { box: Box; dim: boolean }) {
   );
 }
 
-function Bubble(props: { box: Box; title: string; body: string; n: number; total: number; stopLabel: string }) {
+function Bubble(props: { box: Box; title: string; body: string; stopLabel: string }) {
   const { box } = props;
   const ref = useRef<HTMLDivElement>(null);
 
@@ -266,11 +270,6 @@ function Bubble(props: { box: Box; title: string; body: string; n: number; total
       <p role="status" className="text-[15px] leading-snug font-semibold">
         {props.body}
       </p>
-      <div aria-hidden className="flex gap-1">
-        {Array.from({ length: props.total }, (_, i) => (
-          <span key={i} className={cn("h-0.75 flex-1 rounded-full", i <= props.n ? "bg-foreground" : "bg-line")} />
-        ))}
-      </div>
     </div>
   );
 }

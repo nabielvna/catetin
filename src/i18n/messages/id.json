@@ -1262,7 +1262,13 @@
     },
     "choice": "Pilih salah satu",
     "navigating": "Membuka {path}",
-    "navigate": { "title": "Buka halaman", "open": "Buka halaman", "guide": "Tuntun aku" },
+    "navigate": {
+      "title": "Buka halaman",
+      "open": "Buka halaman",
+      "guide": "Tuntun aku",
+      "action": "Arahkan saya",
+      "redirecting": "Mengarahkan ke {label}…"
+    },
     "autoSpeak": "Bacakan jawaban saat bertanya lewat suara",
     "speak": "Bacakan",
     "stopSpeaking": "Berhenti membacakan",
@@ -1574,7 +1580,7 @@
         "paymentId": "Buka dulu pembayarannya, lalu ketuk Tuntun aku lagi."
       }
     },
-    "bubble": { "progress": "{title} · {n} dari {total}", "stop": "Berhenti panduan" },
+    "bubble": { "progress": "{title} · {n}/{total}", "stop": "Berhenti panduan" },
     "done": {
       "title": "Beres!",
       "body": "{title} sudah selesai.",
@@ -1592,6 +1598,15 @@
           "s3": "Isi siapa, nominal, dan judulnya, lalu ketuk Simpan",
           "ask": "Budi pinjem 50rb buat bensin",
           "prefix": "catat utang "
+        },
+        "items": {
+          "title": "catat utang per item",
+          "s1": "Ketuk tombol + di tengah bawah",
+          "s2": "Pilih Utang (atau Catat utang di halaman orangnya)",
+          "s3": "Nyalakan Pakai rincian item",
+          "s4": "Isi rincian item, orangnya, dan judul, lalu ketuk Simpan",
+          "ask": "Budi utang kopi 25rb sama roti 20rb",
+          "prefix": "catat utang per item "
         },
         "installments": {
           "title": "catat utang yang dicicil",
@@ -1918,6 +1933,13 @@
         }
       },
       "inbox": {
+        "view": {
+          "title": "lihat kotak masuk",
+          "s1": "Ketuk Kotak masuk di bilah bawah",
+          "s2": "Cek pengajuan yang menunggu tindakanmu atau notifikasi",
+          "ask": "ada yang perlu kusetujui?",
+          "prefix": "cek kotak masuk "
+        },
         "respond": {
           "title": "setujui atau tolak pengajuan",
           "s1": "Ketuk Inbox di bawah",
@@ -2026,6 +2048,13 @@
         }
       },
       "account": {
+        "blocked": {
+          "title": "lihat daftar yang diblokir",
+          "s1": "Ketuk Akun di kanan bawah",
+          "s2": "Ketuk Daftar yang diblokir",
+          "ask": "siapa aja yang kublokir?",
+          "prefix": "daftar blokir "
+        },
         "signIn": {
           "title": "atur cara masuk",
           "s1": "Ketuk Akun di kanan bawah",
@@ -2079,6 +2108,31 @@
           "s2": "Ketuk Statistik di bawah saldo",
           "ask": "siapa yang paling sering telat bayar?",
           "prefix": "statistik "
+        }
+      },
+      "people": {
+        "list": {
+          "title": "lihat daftar kontak",
+          "s1": "Ketuk Orang di bilah bawah",
+          "s2": "Lihat atau cari kontak beserta saldonya",
+          "ask": "di kontak saya ada siapa aja?",
+          "prefix": "kontak "
+        },
+        "archived": {
+          "title": "lihat kontak diarsipkan",
+          "s1": "Ketuk Orang di bilah bawah",
+          "s2": "Ketuk Kontak diarsipkan di bagian bawah",
+          "ask": "tampilkan kontak yang diarsipkan",
+          "prefix": "kontak diarsipkan "
+        }
+      },
+      "groups": {
+        "list": {
+          "title": "lihat daftar grup",
+          "s1": "Ketuk Orang di bilah bawah",
+          "s2": "Ketuk tab Grup di bagian atas",
+          "ask": "saya ada di grup apa aja?",
+          "prefix": "grup "
         }
       }
     }
