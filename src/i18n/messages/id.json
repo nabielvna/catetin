@@ -1262,6 +1262,7 @@
     },
     "choice": "Pilih salah satu",
     "navigating": "Membuka {path}",
+    "navigate": { "title": "Buka halaman", "open": "Buka halaman", "guide": "Tuntun aku" },
     "autoSpeak": "Bacakan jawaban saat bertanya lewat suara",
     "speak": "Bacakan",
     "stopSpeaking": "Berhenti membacakan",

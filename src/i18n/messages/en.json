@@ -1251,6 +1251,7 @@
     },
     "choice": "Pick one",
     "navigating": "Opening {path}",
+    "navigate": { "title": "Open page", "open": "Open page", "guide": "Guide me" },
     "autoSpeak": "Read answers aloud when asking by voice",
     "speak": "Read aloud",
     "stopSpeaking": "Stop reading",

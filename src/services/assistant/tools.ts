@@ -329,8 +329,25 @@ export const clientTools = {
     outputSchema: z.object({ value: z.string(), label: z.string() }),
   }),
   navigate: tool({
-    description: "Open a page in the app for the user.",
-    inputSchema: z.object({ path: z.string().startsWith("/").max(200), reason: z.string().max(120).optional() }),
+    description:
+      "Show a clickable card under your answer to open a page in the app (does NOT auto-redirect or close chat). Optionally attach a matching tour id so the user can also choose a step-by-step walkthrough.",
+    inputSchema: z.object({
+      path: z.string().startsWith("/").max(200),
+      label: z
+        .string()
+        .max(80)
+        .optional()
+        .describe("short title for the card in the user's language, e.g. 'Daftar utang' or 'People'"),
+      reason: z.string().max(120).optional(),
+      tour: z
+        .enum(TOUR_IDS)
+        .optional()
+        .describe("optional matching product tour id so the user can also pick a guided walkthrough"),
+      partyId: z.uuid().optional().describe("for tour if it needs partyId"),
+      groupId: z.uuid().optional().describe("for tour if it needs groupId"),
+      debtId: z.uuid().optional().describe("for tour if it needs debtId"),
+      paymentId: z.uuid().optional().describe("for tour if it needs paymentId"),
+    }),
     outputSchema: z.object({ ok: z.boolean() }),
   }),
   showTour: tool({

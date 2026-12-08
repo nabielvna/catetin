@@ -6,7 +6,14 @@ import { learnAlias } from "@/actions/assistant";
 import { BillDraftCard } from "@/components/assistant/draft-cards/bill-card";
 import { DebtDraftCard } from "@/components/assistant/draft-cards/debt-card";
 import { PaymentDraftCard } from "@/components/assistant/draft-cards/payment-card";
-import { DownloadCard, type DownloadInput, OpCard, type OpPart } from "@/components/assistant/operation-card";
+import {
+  DownloadCard,
+  type DownloadInput,
+  NavigateCard,
+  type NavigateInput,
+  OpCard,
+  type OpPart,
+} from "@/components/assistant/operation-card";
 import { openReview } from "@/components/assistant/review";
 import { speak, stopSpeaking } from "@/components/assistant/speech";
 import { type AssistantController, textOf } from "@/components/assistant/use-assistant";
@@ -252,7 +259,7 @@ export function MessageList({ controller }: { controller: AssistantController })
                 return <DownloadCard key={i} input={inp} name={name} />;
               }
               case "navigate":
-                return <Step key={i} label={t("navigating", { path: (p.input as { path: string }).path })} />;
+                return p.input ? <NavigateCard key={i} input={p.input as NavigateInput} dir={data} /> : null;
               case "showTour":
                 return p.input ? <TourCard key={i} id={p.toolCallId} input={p.input as TourInput} dir={data} /> : null;
               default:

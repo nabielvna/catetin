@@ -1,15 +1,31 @@
 "use client";
 
-import { Check, Copy, Download, ExternalLink, Loader2, Share2, TriangleAlert, Undo2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Compass,
+  Copy,
+  Download,
+  ExternalLink,
+  Loader2,
+  Share2,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { undoAssistantAction } from "@/actions/assistant";
 import { ReviewActions, Shell, useSave } from "@/components/assistant/draft-cards/parts";
+import { currentScreen } from "@/components/assistant/session";
+import { assistantStore } from "@/components/assistant/store";
+import { startTour } from "@/components/tour/store";
 import { Button } from "@/components/ui/button";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { switchLocale } from "@/i18n/switch-locale";
+import { isTourId, type Tour, type TourParams, TOURS } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import type { Directory } from "@/services/assistant/types";
 
 type Preview = { title: string; lines: string[]; danger?: string; confirm: string; review?: string };
 type OpOutput =
@@ -278,6 +294,63 @@ function Result({
         ) : null}
       </div>
     </Shell>
+  );
+}
+
+export type NavigateInput = { path: string; label?: string; reason?: string; tour?: string } & TourParams;
+
+export function NavigateCard({ input, dir }: { input: NavigateInput; dir: Directory }) {
+  const t = useTranslations("assistant.navigate");
+  const router = useRouter();
+  const tourId = input.tour && isTourId(input.tour) ? input.tour : null;
+  const def: Tour | null = tourId ? TOURS[tourId] : null;
+  const screen = currentScreen();
+  const params: TourParams = {
+    partyId: input.partyId ?? screen.partyId,
+    groupId: input.groupId ?? screen.groupId,
+    debtId: input.debtId ?? screen.debtId,
+    paymentId: input.paymentId ?? screen.paymentId,
+  };
+  const canGuide = Boolean(tourId && def && (!def.needs || params[def.needs]));
+  const person = dir.people.find((p) => p.id === params.partyId)?.name;
+  const group = dir.groups.find((g) => g.id === params.groupId)?.name;
+
+  function open() {
+    assistantStore.set({ open: false });
+    router.push(input.path);
+  }
+
+  function guide() {
+    if (!tourId) return;
+    startTour({
+      id: tourId,
+      params,
+      vars: { ...(person ? { name: person.split(" ")[0] ?? person } : {}), ...(group ? { group } : {}) },
+    });
+    assistantStore.set({ open: false });
+  }
+
+  return (
+    <div className="order-1">
+      <Shell title={t("title")} done>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-semibold">{input.label ?? input.reason ?? input.path}</span>
+          {input.label && input.reason ? <span className="text-xs text-muted-foreground">{input.reason}</span> : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={open}>
+            <ArrowUpRight className="size-4" />
+            {t("open")}
+          </Button>
+          {canGuide ? (
+            <Button size="sm" variant="ghost" onClick={guide}>
+              <Compass className="size-4" />
+              {t("guide")}
+            </Button>
+          ) : null}
+        </div>
+      </Shell>
+    </div>
   );
 }
 

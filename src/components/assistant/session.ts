@@ -82,16 +82,11 @@ function start(data: Loaded) {
       lastAssistantMessageIsCompleteWithToolCalls(opts) || lastAssistantMessageIsCompleteWithApprovalResponses(opts),
     onToolCall: ({ toolCall }) => {
       if (toolCall.dynamic) return;
-      if (toolCall.toolName === "navigate") {
-        handlers.navigate((toolCall.input as { path: string }).path);
-        assistantStore.set({ open: false });
-        void chat.addToolOutput({
-          tool: "navigate" as never,
-          toolCallId: toolCall.toolCallId,
-          output: { ok: true } as never,
-        });
-      }
-      if (toolCall.toolName === "showTour" || toolCall.toolName === "offerDownload") {
+      if (
+        toolCall.toolName === "navigate" ||
+        toolCall.toolName === "showTour" ||
+        toolCall.toolName === "offerDownload"
+      ) {
         void chat.addToolOutput({
           tool: toolCall.toolName as never,
           toolCallId: toolCall.toolCallId,
