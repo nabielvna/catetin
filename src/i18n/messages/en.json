@@ -1193,6 +1193,8 @@
     "barPlaceholder": "What should we record?",
     "barResume": "Continue chat",
     "minimize": "Minimize",
+    "expand": "Full screen",
+    "restore": "Default size",
     "done": "Done",
     "placeholder": "Type, e.g. “Budi borrowed 50k for gas”",
     "greeting": "Hi! What should we record? You can type, speak, or snap a receipt.",
