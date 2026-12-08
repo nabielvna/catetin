@@ -44,6 +44,7 @@ type EditInput = {
   title?: string;
   note?: string;
   category?: string;
+  clearCategory?: boolean;
   occurredOn?: string;
   dueOn?: string;
   clearDueOn?: boolean;
@@ -87,7 +88,8 @@ export function EditDebtForm({ debt, today }: { debt: Debt; today: string }) {
       }
       if (i.title !== undefined) setTitle(i.title);
       if (i.note !== undefined) setNote(i.note);
-      if (i.category !== undefined) setCategory(i.category as Category);
+      if (i.clearCategory) setCategory(null);
+      else if (i.category !== undefined) setCategory(i.category as Category);
       if (i.occurredOn !== undefined) setOccurredOn(i.occurredOn);
       if (i.clearDueOn) setDueOn("");
       else if (i.dueOn !== undefined) setDueOn(i.dueOn);

@@ -28,6 +28,7 @@ import type { rescanTool } from "@/services/assistant/photos";
 import { billCore, billShares } from "@/services/bills/queries";
 import type { Actor } from "@/services/context";
 import { getObligationDetail } from "@/services/debts/queries";
+import { listAttachments } from "@/services/files";
 import { getGroupDetail, groupEntries, listMyGroups } from "@/services/groups/queries";
 import { balanceSummary, dueSoon } from "@/services/home";
 import { inboxCounts } from "@/services/notifications/inbox";
@@ -630,7 +631,10 @@ export function serverTools(actor: Actor, contacts: Contact[]) {
       execute: async ({ kind, id }) => {
         switch (kind) {
           case "DEBT": {
-            const d = await getObligationDetail(actor, id);
+            const [d, atts] = await Promise.all([
+              getObligationDetail(actor, id),
+              listAttachments(actor, { type: "OBLIGATION", id }),
+            ]);
             if (!d) return { error: "not_found" };
             const m = (v: number) => major(v, d.currency);
             return {
@@ -652,6 +656,7 @@ export function serverTools(actor: Actor, contacts: Contact[]) {
               group: d.group,
               bill: d.bill,
               items: d.items.map((it) => ({ name: it.name, qty: it.qtyMilli / 1000, total: m(it.lineTotal) })),
+              attachments: atts.filter((a) => !a.hidden).map((a) => ({ id: a.id, mine: a.mine })),
               payments: d.payments.map((p) => ({ ...p, amount: m(p.amount) })),
               pending: d.pending && {
                 kind: d.pending.kind,
@@ -673,10 +678,11 @@ export function serverTools(actor: Actor, contacts: Contact[]) {
           case "PAYMENT": {
             const s = await settlementCore(actor, id);
             if (!s) return { error: "not_found" };
-            const [allocations, pending, excess] = await Promise.all([
+            const [allocations, pending, excess, atts] = await Promise.all([
               settlementAllocations(actor, id),
               settlementPending(actor, id),
               settlementExcess(actor, id),
+              listAttachments(actor, { type: "SETTLEMENT", id }),
             ]);
             return {
               ...s,
@@ -684,12 +690,13 @@ export function serverTools(actor: Actor, contacts: Contact[]) {
               counterAmount:
                 s.counterAmount !== null && s.counterCurrency ? major(s.counterAmount, s.counterCurrency) : null,
               allocations: allocations.map((a) => ({ ...a, amount: major(a.amount, a.currency) })),
+              attachments: atts.filter((a) => !a.hidden).map((a) => ({ id: a.id, mine: a.mine })),
               pending,
               excess: excess && { ...excess, amount: major(excess.amount, excess.currency) },
             };
           }
           case "BILL": {
-            const b = await billCore(actor, id);
+            const [b, atts] = await Promise.all([billCore(actor, id), listAttachments(actor, { type: "BILL", id })]);
             if (!b) return { error: "not_found" };
             const m = (v: number) => major(v, b.currency);
             const shares = await billShares(actor, id);
@@ -700,6 +707,7 @@ export function serverTools(actor: Actor, contacts: Contact[]) {
               service: m(b.service),
               tax: m(b.tax),
               total: m(b.total),
+              attachments: atts.filter((a) => !a.hidden).map((a) => ({ id: a.id, mine: a.mine })),
               shares: shares.map((x) => ({
                 partyId: x.partyId,
                 name: x.name,

@@ -30,13 +30,13 @@ const OPS = {
     schema: manageDebtInput,
     op: manageDebt,
     description:
-      "Edit, delete, forgive, label, stop a recurring debt, or attach a proof photo to an EXISTING debt. The user confirms via a card.",
+      "Edit (incl. items/category), delete, forgive, label, stop a recurring debt, or attach/remove a proof photo on an EXISTING debt or split bill. The user confirms via a card.",
   },
   managePayment: {
     schema: managePaymentInput,
     op: managePayment,
     description:
-      "Cancel a payment, offset debts with one person, or attach a photo to a payment. The user confirms via a card.",
+      "Cancel a payment, offset debts with one person, or attach/remove a photo on a payment. The user confirms via a card.",
   },
   respondRequest: {
     schema: respondRequestInput,

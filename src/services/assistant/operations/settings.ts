@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isValidTimezone } from "@/domain/dates";
 import { DomainError } from "@/domain/errors";
 import { updateProfile } from "@/services/account/profile";
-import { getSettings, setDigestFrequency, setPref } from "@/services/account/settings";
+import { getSettings, setDigestFrequency, setPref, setQuietHours } from "@/services/account/settings";
 import { need, reviewOnly } from "@/services/assistant/operations/helpers";
 import { currencyCode } from "@/services/assistant/operations/schemas";
 import { type Op } from "@/services/assistant/operations/types";
@@ -25,10 +25,10 @@ export const updateSettingsInput = z.object({
     .optional()
     .describe("NOTIFICATION: ACTION = needs my action, INFO = news, REMINDER = due-date reminders"),
   channel: z.enum(["PUSH", "EMAIL"]).optional(),
-  enabled: z.boolean().optional(),
+  enabled: z.boolean().optional().describe("NOTIFICATION: on/off; QUIET_HOURS: false = turn quiet hours off"),
   digest: z.enum(["WEEKLY", "DAILY", "OFF"]).optional(),
-  quietStart: z.number().int().min(0).max(23).optional().describe("jam mulai (0–23)"),
-  quietEnd: z.number().int().min(0).max(23).optional().describe("jam selesai (0–23)"),
+  quietStart: z.number().int().min(0).max(23).optional().describe("jam mulai (0–23); omit when enabled=false"),
+  quietEnd: z.number().int().min(0).max(23).optional().describe("jam selesai (0–23); omit when enabled=false"),
   message: z.string().min(1).max(5000).optional().describe("FEEDBACK: feedback content"),
 });
 export type UpdateSettingsInput = z.infer<typeof updateSettingsInput>;
@@ -37,7 +37,8 @@ export const updateSettings: Op<UpdateSettingsInput> = {
   review(i) {
     if (i.action === "PROFILE" && i.name !== undefined) return { form: "/account", view: "/account" };
     if (i.action === "FEEDBACK") return { form: "/account" };
-    if (i.action === "QUIET_HOURS") return { form: "/account/notifications", view: "/account/notifications" };
+    if (i.action === "QUIET_HOURS" && i.enabled !== false)
+      return { form: "/account/notifications", view: "/account/notifications" };
     return null;
   },
 
@@ -74,6 +75,9 @@ export const updateSettings: Op<UpdateSettingsInput> = {
           confirm: t("confirm.save"),
         };
       case "QUIET_HOURS":
+        if (i.enabled === false) {
+          return { title: t("settings.quiet"), lines: [t("off")], confirm: t("confirm.save") };
+        }
         return {
           title: t("settings.quiet"),
           lines: [`${need(i.quietStart, "quietStart")}.00 – ${need(i.quietEnd, "quietEnd")}.00`],
@@ -117,6 +121,13 @@ export const updateSettings: Op<UpdateSettingsInput> = {
         const prev = (await getSettings(actor)).digest;
         await setDigestFrequency(actor, need(i.digest, "digest"));
         return { summary: done, href: "/account/notifications", undo: undo({ action: "DIGEST", digest: prev }) };
+      }
+      case "QUIET_HOURS": {
+        if (i.enabled === false) {
+          await setQuietHours(actor, { start: 0, end: 0 });
+          return { summary: done, href: "/account/notifications" };
+        }
+        break;
       }
     }
     return reviewOnly();

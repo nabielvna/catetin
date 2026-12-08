@@ -11,7 +11,7 @@ import { need, toMinor } from "@/services/assistant/operations/helpers";
 import { currencyCode, uuid } from "@/services/assistant/operations/schemas";
 import { type Env, type Op } from "@/services/assistant/operations/types";
 import { latestRate } from "@/services/currencies";
-import { attachFile, uploadImage } from "@/services/files";
+import { attachFile, listAttachments, removeAttachment, uploadImage } from "@/services/files";
 import { voidSettlement } from "@/services/payments/mutations";
 import { offsetPreview, proposeOffset } from "@/services/payments/offsets";
 import { type SettlementCore, settlementCore } from "@/services/payments/queries";
@@ -19,11 +19,14 @@ import { findPair } from "@/services/people/parties";
 
 export const managePaymentInput = z.object({
   action: z
-    .enum(["CANCEL", "OFFSET", "ATTACH_PHOTO"])
+    .enum(["CANCEL", "OFFSET", "ATTACH_PHOTO", "DETACH_PHOTO"])
     .describe(
-      "CANCEL cancel a payment; OFFSET offset debts with one person (my debt to them is reduced by their debt to me); ATTACH_PHOTO attach the latest photo in the chat to the payment",
+      "CANCEL cancel a payment; OFFSET offset debts with one person (my debt to them is reduced by their debt to me); ATTACH_PHOTO attach the latest photo in the chat to the payment; DETACH_PHOTO remove a proof photo you added to the payment",
     ),
-  paymentId: uuid.optional().describe("payment id (from listDebts kind=payments / getDetail); CANCEL & ATTACH_PHOTO"),
+  paymentId: uuid
+    .optional()
+    .describe("payment id (from listDebts kind=payments / getDetail); CANCEL, ATTACH_PHOTO & DETACH_PHOTO"),
+  attachmentId: uuid.optional().describe("attachment id (from getDetail PAYMENT → attachments); for DETACH_PHOTO"),
   partyId: uuid.optional().describe("OFFSET: orangnya"),
   amount: z.number().positive().optional().describe("OFFSET: amount offset (empty = as much as possible)"),
   currency: currencyCode.optional().describe("OFFSET: currency of my debt to them"),
@@ -96,6 +99,18 @@ export const managePayment: Op<ManagePaymentInput> = {
         confirm: t("confirm.cancelPayment"),
       };
     }
+    if (i.action === "DETACH_PHOTO") {
+      const attId = need(i.attachmentId, "attachmentId");
+      const atts = await listAttachments(env.actor, { type: "SETTLEMENT", id: s.id });
+      const found = atts.find((a) => a.id === attId && !a.hidden && a.mine);
+      if (!found) throw new DomainError("NOT_FOUND", { field: "attachmentId" });
+      return {
+        title: t("payment.detach"),
+        lines: [paymentLine(s, env)],
+        danger: t("debt.detachDanger"),
+        confirm: t("confirm.delete"),
+      };
+    }
     if (!env.images().length) throw new DomainError("INVALID_INPUT", { field: "photo", reason: "no photo in chat" });
     return { title: t("payment.attach"), lines: [paymentLine(s, env)], confirm: t("confirm.attach") };
   },
@@ -123,6 +138,10 @@ export const managePayment: Op<ManagePaymentInput> = {
     if (i.action === "CANCEL") {
       const r = await voidSettlement(ctx, { id: s.id, reason: i.reason ?? null });
       return { summary: t(r.status === "PROPOSED" ? "done.proposed" : "done.cancelled"), status: r.status };
+    }
+    if (i.action === "DETACH_PHOTO") {
+      await removeAttachment(ctx, { attachmentId: need(i.attachmentId, "attachmentId") });
+      return { summary: t("done.detached"), href: `/payments/${s.id}` };
     }
     const img = env.images().at(-1);
     if (!img) throw new DomainError("INVALID_INPUT", { field: "photo" });

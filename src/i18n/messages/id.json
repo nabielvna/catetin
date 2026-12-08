@@ -1335,13 +1335,16 @@
         "labels": "Atur label",
         "stopRepeat": "Hentikan utang berulang",
         "stopRepeatDanger": "Tidak ada utang baru yang dibuat lagi. Utang yang sudah ada tetap.",
-        "attach": "Lampirkan foto bukti"
+        "attach": "Lampirkan foto bukti",
+        "detach": "Hapus foto bukti",
+        "detachDanger": "Foto bukti ini akan dihapus dari catatan."
       },
       "payment": {
         "cancel": "Batalkan pembayaran",
         "cancelDanger": "Utang yang dibayar lewat pembayaran ini jadi belum lunas lagi.",
         "offset": "Saling potong utang",
-        "attach": "Lampirkan foto bukti"
+        "attach": "Lampirkan foto bukti",
+        "detach": "Hapus foto bukti"
       },
       "request": {
         "approve": "Setujui {count} pengajuan",
@@ -1420,6 +1423,7 @@
         "forgiven": "Diikhlaskan",
         "stopped": "Dihentikan",
         "attached": "Foto terlampir",
+        "detached": "Foto dihapus",
         "cancelled": "Dibatalkan",
         "decided": "{count} pengajuan diproses",
         "partly": "{ok} berhasil, {failed} gagal",
