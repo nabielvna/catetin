@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { type AdjKey, adjustmentLines, type Adjustments, breakdown, emptyAdjustments } from "@/domain/adjustments";
+import { draftAdjustments } from "@/domain/assistant-drafts";
 import { addDays, endOfMonth, type LocalDate } from "@/domain/dates";
 import { CATEGORIES, type Category, suggestCategory } from "@/domain/debt";
 import { addPeriods, INSTALLMENTS_MAX, INSTALLMENTS_MIN, scheduleOf } from "@/domain/installments";
@@ -149,7 +150,6 @@ export function DebtForm(props: {
     off: props.skeleton,
     apply: (d) => {
       const c = d.currency ?? props.currency;
-      const minor = fromMajor(d.amount, c);
       const known = d.person.partyId ? props.people.find((p) => p.partyId === d.person.partyId) : undefined;
       setPerson(
         known
@@ -160,9 +160,21 @@ export function DebtForm(props: {
       );
       setDirection(d.direction);
       setCurrency(c);
-      setUseItems(false);
-      setAmountRaw(toInputString(minor, c));
-      setAmount(minor);
+      if (d.items?.length && !d.repeat) {
+        setUseItems(true);
+        setItems(
+          d.items.map((it) => ({ id: uuidv7(), name: it.name, raw: toInputString(fromMajor(it.amount, c), c) })),
+        );
+        setAdj(draftAdjustments(d, c));
+        setAmountRaw("");
+        setAmount(null);
+      } else {
+        const minor = d.amount !== undefined ? fromMajor(d.amount, c) : null;
+        setUseItems(false);
+        setAdj(emptyAdjustments());
+        setAmountRaw(minor !== null ? toInputString(minor, c) : "");
+        setAmount(minor);
+      }
       setTitle(d.title);
       if (d.category) {
         setCategory(d.category as Category);

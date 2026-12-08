@@ -48,6 +48,8 @@ export function PaymentDraftCard({ input, output, dir, photo, live, onCancel, on
           tp(`methods.${input.method ?? "TRANSFER"}`),
           input.paidOn,
           cross ? t("crossCurrency", { from: currency, to: cross }) : null,
+          cross && input.rate ? `1 ${currency} = ${input.rate} ${cross}` : null,
+          input.allocations?.length ? t("allocations", { count: input.allocations.length }) : null,
           input.groupId ? dir.groups.find((g) => g.id === input.groupId)?.name : null,
           input.allowExcess ? t("excess") : null,
           input.attachPhoto && photo ? t("photo") : null,

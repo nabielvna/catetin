@@ -1255,7 +1255,8 @@
       "excess": "kelebihan jadi utang balik",
       "review": "Review",
       "expired": "Sudah lewat — minta lagi ke asisten kalau perlu",
-      "crossCurrency": "bayar {from} untuk utang {to}"
+      "crossCurrency": "bayar {from} untuk utang {to}",
+      "allocations": "{count} utang tertentu"
     },
     "choice": "Pilih salah satu",
     "navigating": "Membuka {path}",

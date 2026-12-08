@@ -1,3 +1,4 @@
+import type { AdjustmentDraft } from "@/domain/assistant-drafts";
 import { type Currency } from "@/domain/money";
 
 export type Output = {
@@ -12,12 +13,13 @@ export type Output = {
   currency?: string;
 };
 
-export type DebtInput = {
+export type DebtInput = AdjustmentDraft & {
   person: { partyId?: string; newPersonName?: string };
   direction: "THEY_OWE" | "I_OWE";
-  amount: number;
+  amount?: number;
   currency?: Currency;
   title: string;
+  items?: Array<{ name: string; amount: number }>;
   category?: string;
   occurredOn?: string;
   dueOn?: string;
@@ -37,6 +39,8 @@ export type PaymentInput = {
   method?: "CASH" | "TRANSFER" | "EWALLET" | "OTHER";
   paidOn?: string;
   debtCurrency?: Currency;
+  rate?: string;
+  allocations?: Array<{ debtId: string; amount?: number }>;
   allowExcess?: boolean;
   groupId?: string;
   note?: string;

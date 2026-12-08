@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { SkeletonText } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { type Adjustments, adjustmentsToSplit, bpsToInput, breakdown, emptyAdjustments } from "@/domain/adjustments";
-import { resolveBill } from "@/domain/assistant-drafts";
+import { draftAdjustments, resolveBill } from "@/domain/assistant-drafts";
 import type { LocalDate } from "@/domain/dates";
 import { isDomainError } from "@/domain/errors";
 import { type Currency, fromMajor, parseAmount, toInputString, toMajor } from "@/domain/money";
@@ -184,16 +184,9 @@ export function BillWizard({
       }
       setMode(r.mode);
       if (r.exact) setExact(Object.fromEntries(Object.entries(r.exact).map(([k, v]) => [k, input(v)])));
+      if (r.percent) setPercent(Object.fromEntries(Object.entries(r.percent).map(([k, v]) => [k, bpsToInput(v)])));
       if (r.shares) setShares(Object.fromEntries(Object.entries(r.shares).map(([k, v]) => [k, String(v)])));
-      const adjOf = (amount: number | undefined, bps: number | undefined) =>
-        amount !== undefined
-          ? { unit: "AMT" as const, raw: input(minor(amount)) }
-          : { unit: "PCT" as const, raw: bpsToInput(bps ?? 0) };
-      setAdj({
-        discount: { unit: "AMT", raw: d.discount ? input(minor(d.discount)) : "" },
-        service: adjOf(d.serviceAmount, d.serviceBps),
-        tax: adjOf(d.taxAmount, d.taxBps),
-      });
+      setAdj(draftAdjustments(d, cur));
       setStep(1);
     },
   });

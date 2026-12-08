@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type BillInput, type Directory, resolveBill } from "@/domain/assistant-drafts";
+import { type BillInput, type Directory, draftAdjustments, resolveBill } from "@/domain/assistant-drafts";
 
 const directory: Directory = {
   me: { partyId: "me-id", name: "Me", currency: "USD" },
@@ -48,5 +48,36 @@ describe("bill draft resolution", () => {
     const result = resolveBill({ ...draft, mode: "ITEMS" }, directory, (name) => name);
     expect(result.mode).toBe("EQUAL");
     expect(result.currency).toBe("USD");
+  });
+  it("resolves PERCENT mode in basis points", () => {
+    const result = resolveBill(
+      {
+        ...draft,
+        mode: "PERCENT",
+        subtotal: 100,
+        percent: [
+          { who: "me", percent: 60 },
+          { who: "budi", percent: 40 },
+        ],
+      },
+      directory,
+      (name) => name,
+    );
+    expect(result.mode).toBe("PERCENT");
+    expect(result.percent).toEqual({ "me-id": 6000, "budi": 4000 });
+  });
+});
+
+describe("draftAdjustments", () => {
+  it("maps amount and percentage adjustments for both debt and bill drafts", () => {
+    expect(draftAdjustments({ discountBps: 1000, serviceAmount: 5000, taxBps: 1100 }, "IDR")).toEqual({
+      discount: { unit: "PCT", raw: "10" },
+      service: { unit: "AMT", raw: "5.000" },
+      tax: { unit: "PCT", raw: "11" },
+    });
+    expect(draftAdjustments({ discount: 10000, discountBps: 500 }, "IDR").discount).toEqual({
+      unit: "AMT",
+      raw: "10.000",
+    });
   });
 });

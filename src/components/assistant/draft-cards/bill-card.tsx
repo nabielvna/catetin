@@ -46,12 +46,17 @@ export function BillDraftCard({ input, output, dir, live, onCancel, onReview }: 
               ? fromMajor(input.subtotal, currency)
               : undefined,
         exact: resolved.mode === "EXACT" ? resolved.exact : undefined,
+        percent: resolved.mode === "PERCENT" ? resolved.percent : undefined,
         shares: resolved.mode === "SHARES" ? resolved.shares : undefined,
         serviceBps: input.serviceBps,
         taxBps: input.taxBps,
         serviceAmount: input.serviceAmount !== undefined ? fromMajor(input.serviceAmount, currency) : undefined,
         taxAmount: input.taxAmount !== undefined ? fromMajor(input.taxAmount, currency) : undefined,
-        discount: input.discount ? { type: "AMOUNT", value: fromMajor(input.discount, currency) } : null,
+        discount: input.discount
+          ? { type: "AMOUNT", value: fromMajor(input.discount, currency) }
+          : input.discountBps
+            ? { type: "PERCENT", bps: input.discountBps }
+            : null,
       });
     } catch {
       return null;

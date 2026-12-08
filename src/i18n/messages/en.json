@@ -1244,7 +1244,8 @@
       "excess": "excess becomes a debt back",
       "review": "Review",
       "expired": "Expired — ask the assistant again if needed",
-      "crossCurrency": "paying {from} for a {to} debt"
+      "crossCurrency": "paying {from} for a {to} debt",
+      "allocations": "{count} specific debt(s)"
     },
     "choice": "Pick one",
     "navigating": "Opening {path}",

@@ -1,4 +1,5 @@
-import { type Currency, fromMajor } from "@/domain/money";
+import { type Adjustments, bpsToInput } from "@/domain/adjustments";
+import { type Currency, fromMajor, toInputString } from "@/domain/money";
 export type Directory = {
   me: { partyId: string; name: string; currency: Currency };
   people: Array<{ id: string; name: string; state: string }>;
@@ -7,21 +8,41 @@ export type Directory = {
 
 export type Ref = "me" | { partyId?: string; newPersonName?: string };
 
-export type BillInput = {
-  title: string;
-  currency?: Currency;
-  payer: Ref;
-  participants: Ref[];
-  mode: "EQUAL" | "ITEMS" | "EXACT" | "SHARES";
-  subtotal?: number;
-  items?: Array<{ name: string; amount: number; assignees?: string[] }>;
-  exact?: Array<{ who: string; amount: number }>;
-  shares?: Array<{ who: string; shares: number }>;
+export type AdjustmentDraft = {
+  discount?: number;
+  discountBps?: number;
   serviceBps?: number;
   taxBps?: number;
   serviceAmount?: number;
   taxAmount?: number;
-  discount?: number;
+};
+
+export function draftAdjustments(d: AdjustmentDraft, currency: Currency): Adjustments {
+  const input = (v: number) => toInputString(fromMajor(v, currency), currency);
+  const field = (amount: number | undefined, bps: number | undefined, defaultUnit: "AMT" | "PCT") =>
+    amount !== undefined
+      ? { unit: "AMT" as const, raw: amount ? input(amount) : "" }
+      : bps !== undefined
+        ? { unit: "PCT" as const, raw: bpsToInput(bps) }
+        : { unit: defaultUnit, raw: "" };
+  return {
+    discount: field(d.discount, d.discountBps, "AMT"),
+    service: field(d.serviceAmount, d.serviceBps, "PCT"),
+    tax: field(d.taxAmount, d.taxBps, "PCT"),
+  };
+}
+
+export type BillInput = AdjustmentDraft & {
+  title: string;
+  currency?: Currency;
+  payer: Ref;
+  participants: Ref[];
+  mode: "EQUAL" | "ITEMS" | "EXACT" | "PERCENT" | "SHARES";
+  subtotal?: number;
+  items?: Array<{ name: string; amount: number; assignees?: string[] }>;
+  exact?: Array<{ who: string; amount: number }>;
+  percent?: Array<{ who: string; percent: number }>;
+  shares?: Array<{ who: string; shares: number }>;
   groupId?: string;
   occurredOn?: string;
   dueOn?: string;
@@ -64,14 +85,17 @@ export function resolveBill(input: BillInput, dir: Directory, newId: (name: stri
     return out;
   };
   const exact = byPerson<{ amount: number }>(input.exact, (x) => fromMajor(x.amount, currency));
+  const percent = byPerson<{ percent: number }>(input.percent, (x) => Math.round(x.percent * 100));
   const shares = byPerson<{ shares: number }>(input.shares, (x) => x.shares);
-  const mode: "EQUAL" | "ITEMS" | "EXACT" | "SHARES" =
+  const mode: "EQUAL" | "ITEMS" | "EXACT" | "PERCENT" | "SHARES" =
     input.mode === "ITEMS" && items.length
       ? "ITEMS"
       : input.mode === "EXACT" && exact
         ? "EXACT"
-        : input.mode === "SHARES" && shares
-          ? "SHARES"
-          : "EQUAL";
-  return { currency, participants, payerId, items, newPeople, exact, shares, mode };
+        : input.mode === "PERCENT" && percent
+          ? "PERCENT"
+          : input.mode === "SHARES" && shares
+            ? "SHARES"
+            : "EQUAL";
+  return { currency, participants, payerId, items, newPeople, exact, percent, shares, mode };
 }

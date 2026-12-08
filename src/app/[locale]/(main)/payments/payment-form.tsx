@@ -1,7 +1,7 @@
 "use client";
 import { Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 
 import { pay, suggestRate } from "@/actions/payments";
@@ -80,9 +80,14 @@ export function PaymentForm({
   const { pending, run } = useAction();
 
   const currency = cross ? payCurrency : target;
+  const customRateRef = useRef(false);
 
   useEffect(() => {
     if (!cross) return;
+    if (customRateRef.current) {
+      customRateRef.current = false;
+      return;
+    }
     let alive = true;
     void suggestRate({ from: payCurrency, to: target }).then((r) => {
       if (alive && r.ok && r.data.rate) setRate(r.data.rate);
@@ -145,28 +150,53 @@ export function PaymentForm({
           o.currency === tgt &&
           (!d.groupId || o.groupId === d.groupId),
       );
+      const alloc: Record<string, string> = {};
+      let allocSum = 0;
+      if (d.allocations?.length) {
+        for (const a of d.allocations) {
+          const o = pool.find((x) => x.id === a.debtId);
+          if (!o) continue;
+          const v = a.amount !== undefined ? Math.min(fromMajor(a.amount, tgt), o.available) : o.available;
+          if (v > 0) {
+            alloc[o.id] = toInputString(v, tgt);
+            allocSum += v;
+          }
+        }
+      }
+      const hasManualAlloc = Object.keys(alloc).length > 0;
       const amt =
         d.amount !== undefined
           ? fromMajor(d.amount, payCur)
           : debtCur
             ? null
-            : pool.reduce((s, o) => s + o.available, 0);
+            : hasManualAlloc
+              ? allocSum
+              : pool.reduce((s, o) => s + o.available, 0);
       setDir(nextDir);
       setTarget(tgt);
       setCross(debtCur !== null);
-      if (debtCur) setPayCurrency(payCur);
+      if (debtCur) {
+        setPayCurrency(payCur);
+        if (d.rate && isValidRate(d.rate)) {
+          customRateRef.current = true;
+          setRate(d.rate);
+        }
+      }
       setAmountRaw(amt ? toInputString(amt, payCur) : "");
       setAmount(amt || null);
-      if (d.groupId && amt && !debtCur) {
+      if (hasManualAlloc) {
+        setManual(alloc);
+        setMode("manual");
+      } else if (d.groupId && amt && !debtCur) {
         let left = amt;
-        const alloc: Record<string, string> = {};
+        const groupAlloc: Record<string, string> = {};
         for (const o of pool) {
           if (left <= 0) break;
           const x = Math.min(left, o.available);
-          alloc[o.id] = toInputString(x, tgt);
+          groupAlloc[o.id] = toInputString(x, tgt);
           left -= x;
         }
-        setManual(alloc);
+        setManual(groupAlloc);
         setMode("manual");
       } else {
         setManual({});

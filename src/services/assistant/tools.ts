@@ -90,13 +90,56 @@ const TOUR_TOOL_DESCRIPTION = [
 export const clientTools = {
   draftDebt: tool({
     toModelOutput: draftResult,
-    description: "Show a debt draft card; the user checks & saves it in the app form. Saves nothing.",
+    description:
+      "Show a 1-person debt draft card (supports single amount OR itemized list with discount/service/tax); the user checks & saves it in the app form. Saves nothing.",
     inputSchema: z.object({
       person: personRef,
       direction: z.enum(["THEY_OWE", "I_OWE"]),
-      amount: z.number().positive().describe("amount in plain units, e.g. 50000"),
+      amount: z
+        .number()
+        .positive()
+        .optional()
+        .describe("total amount in plain units, e.g. 50000; required when items is not provided"),
       currency: currencyCode.optional(),
       title: z.string().min(1).max(100),
+      items: z
+        .array(
+          z.object({
+            name: z.string().min(1).max(100),
+            amount: z.number().positive().describe("line total (price × quantity)"),
+          }),
+        )
+        .max(100)
+        .optional()
+        .describe(
+          "itemized list for a 1-person debt (turns on per-item mode in the debt form); do not use draftBill for a 1-person debt",
+        ),
+      discount: z.number().min(0).optional().describe("total discount amount (positive number, used with items)"),
+      discountBps: z
+        .number()
+        .int()
+        .min(0)
+        .max(10000)
+        .optional()
+        .describe("discount in basis points, 10% = 1000 (used with items; overridden by discount)"),
+      serviceBps: z
+        .number()
+        .int()
+        .min(0)
+        .max(5000)
+        .optional()
+        .describe("service in basis points, 5% = 500 (with items)"),
+      taxBps: z.number().int().min(0).max(5000).optional().describe("tax in basis points, 10% = 1000 (with items)"),
+      serviceAmount: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("exact service amount from receipt (overrides serviceBps, with items)"),
+      taxAmount: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("exact tax/PB1/VAT amount from receipt (overrides taxBps, with items)"),
       category: z.enum(CATEGORIES).optional(),
       occurredOn: date.optional(),
       dueOn: date.optional(),
@@ -145,8 +188,27 @@ export const clientTools = {
       debtCurrency: currencyCode
         .optional()
         .describe(
-          "currency of the debt being settled if different from the payment currency (latest rate used, editable)",
+          "currency of the debt being settled if different from the payment currency (latest rate used unless rate is set)",
         ),
+      rate: z
+        .string()
+        .regex(/^\d{1,12}(\.\d{1,10})?$/)
+        .optional()
+        .describe("custom exchange rate: 1 payment currency = <rate> debt currency (only with debtCurrency)"),
+      allocations: z
+        .array(
+          z.object({
+            debtId: z.uuid().describe("debt id from getBalances/listDebts"),
+            amount: z
+              .number()
+              .positive()
+              .optional()
+              .describe("amount to apply to this debt in debt currency (omit = full remaining)"),
+          }),
+        )
+        .max(50)
+        .optional()
+        .describe("pay specific debts instead of oldest-first; switches the form to manual allocation"),
       allowExcess: z.boolean().optional().describe("true = any excess over the remaining debt becomes a reverse debt"),
       groupId: z.uuid().optional().describe("only settle debts in this group"),
       note: z.string().max(500).optional(),
@@ -162,7 +224,8 @@ export const clientTools = {
   }),
   draftBill: tool({
     toModelOutput: draftResult,
-    description: "Show a split bill draft card (shared bill).",
+    description:
+      "Show a split bill draft card (shared bill among multiple people; for 1-person itemized debt use draftDebt).",
     inputSchema: z.object({
       title: z.string().min(1).max(100),
       currency: currencyCode.optional(),
@@ -172,14 +235,26 @@ export const clientTools = {
         .min(1)
         .max(30),
       mode: z
-        .enum(["EQUAL", "ITEMS", "EXACT", "SHARES"])
-        .describe("EQUAL evenly; ITEMS per item; EXACT amount per person; SHARES portions per person"),
-      subtotal: z.number().positive().optional().describe("required for EQUAL/SHARES without items"),
+        .enum(["EQUAL", "ITEMS", "EXACT", "PERCENT", "SHARES"])
+        .describe(
+          "EQUAL evenly; ITEMS per item (MUST include items array); EXACT amount per person; PERCENT percentage per person (sum = 100); SHARES portions per person",
+        ),
+      subtotal: z.number().positive().optional().describe("required for EQUAL/PERCENT/SHARES without items"),
       exact: z
         .array(z.object({ who: z.string().describe('partyId / "me" / "new:<Name>"'), amount: z.number().min(0) }))
         .max(60)
         .optional()
         .describe("EXACT: base amount per participant (before tax/service)"),
+      percent: z
+        .array(
+          z.object({
+            who: z.string().describe('partyId / "me" / "new:<Name>"'),
+            percent: z.number().min(0).max(100).describe("percentage 0–100, e.g. 60 or 33.33"),
+          }),
+        )
+        .max(60)
+        .optional()
+        .describe("PERCENT: percentage per participant (must sum to 100)"),
       shares: z
         .array(
           z.object({
@@ -202,7 +277,8 @@ export const clientTools = {
           }),
         )
         .max(100)
-        .optional(),
+        .optional()
+        .describe("REQUIRED when mode is ITEMS; turns on the item list in the form"),
       serviceBps: z.number().int().min(0).max(5000).optional().describe("service in basis points, 5% = 500"),
       taxBps: z.number().int().min(0).max(5000).optional().describe("tax in basis points, 10% = 1000"),
       serviceAmount: z
@@ -219,7 +295,14 @@ export const clientTools = {
         .describe(
           "exact tax/PB1/VAT amount from the receipt (overrides taxBps); use this when the receipt prints the amount",
         ),
-      discount: z.number().min(0).optional().describe("total discount (positive number)"),
+      discount: z.number().min(0).optional().describe("total discount amount (positive number; overrides discountBps)"),
+      discountBps: z
+        .number()
+        .int()
+        .min(0)
+        .max(10000)
+        .optional()
+        .describe("discount in basis points, 10% = 1000 (overridden by discount)"),
       groupId: z.uuid().optional(),
       occurredOn: date.optional(),
       dueOn: date.optional(),
