@@ -64,27 +64,35 @@ export function Assistant() {
       >
         <DrawerContent
           className={cn(
-            "no-print h-dvh bg-background transition-[border-radius,width] duration-200 data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-dvh",
-            full
-              ? "data-[vaul-drawer-direction=bottom]:rounded-t-none data-[vaul-drawer-direction=bottom]:border-t-0 md:data-[vaul-drawer-direction=bottom]:w-full"
-              : "data-[vaul-drawer-direction=bottom]:pb-[calc(15dvh+env(safe-area-inset-bottom))]",
+            "no-print h-dvh bg-background transition-[border-radius,width] duration-200 data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-dvh data-[vaul-drawer-direction=bottom]:pb-0",
+            full &&
+              "data-[vaul-drawer-direction=bottom]:rounded-t-none data-[vaul-drawer-direction=bottom]:border-t-0 md:data-[vaul-drawer-direction=bottom]:w-full",
           )}
         >
-          {chat && data ? (
-            <ChatPanel
-              chat={chat}
-              data={data}
-              full={full}
-              onToggleFull={() => setSnap(full ? SNAP_DEFAULT : SNAP_FULL)}
-            />
-          ) : (
-            <>
-              <DrawerTitle className="sr-only">Asisten</DrawerTitle>
-              <div className="flex flex-1 items-center justify-center">
-                <Loader2 className="animate-spin" />
-              </div>
-            </>
-          )}
+          <div
+            className="flex min-h-0 flex-col transition-[height] duration-200"
+            style={{
+              height: full
+                ? "calc(100dvh - 14px - env(safe-area-inset-bottom))"
+                : "calc(85dvh - 14px - env(safe-area-inset-bottom))",
+            }}
+          >
+            {chat && data ? (
+              <ChatPanel
+                chat={chat}
+                data={data}
+                full={full}
+                onToggleFull={() => setSnap(full ? SNAP_DEFAULT : SNAP_FULL)}
+              />
+            ) : (
+              <>
+                <DrawerTitle className="sr-only">Asisten</DrawerTitle>
+                <div className="flex flex-1 items-center justify-center">
+                  <Loader2 className="animate-spin" />
+                </div>
+              </>
+            )}
+          </div>
         </DrawerContent>
       </Drawer>
     </>
